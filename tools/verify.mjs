@@ -81,7 +81,7 @@ for(const [i,path] of urls.entries()){
    book++
    assert.ok(t.includes('https://dikidi.net/ru/profile/vladimir_mixajlovich_2038980/service/'+ds.id+'"'))
    if(i>0)assert.equal(ds.id,ids[i])
-   if(!i&&ds.place==='card')assert.ok(s.includes('<a '+t+'>В DIKIDI</a>'))
+   if(!i&&ds.place==='card')assert.ok(s.includes('<a '+t+'>Записаться</a>'))
   }
   if(ds.event==='certificate_open'){
    gifts++
