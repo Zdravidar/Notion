@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join,posix} from 'node:path'
+import {runInNewContext} from 'node:vm'
+import {once} from 'node:events'
+import {server} from './preview.mjs'
+import {root,output,files} from './build.mjs'
+const read=name=>readFileSync(join(output,name),'utf8')
+const urls=['/','/uslugi/online/','/uslugi/p-dtr/','/uslugi/ladanie/','/uslugi/spina-sheya/']
+const ids=['22173191','22993765','22038680','22038978','22173191']
+const expected=['booking_click','contact_click','format_open','formats_click','profile_click','reviews_click','certificates_click','certificate_open','certificate_contact']
+const sitemap=Array.from(read('sitemap.xml').matchAll(/<loc>https:\/\/zdravidar.ru([^<]+)<\/loc>/g),m=>m[1])
+assert.deepEqual([...urls].sort(),sitemap.sort())
+assert.match(read('robots.txt'),/^User-agent: \*\s+Allow: \/\s+Sitemap: https:\/\/zdravidar\.ru\/sitemap\.xml\s*$/)
+const allEvents=new Set(),titles=new Set(),descs=new Set()
+let internal=0,book=0,gifts=0,clicks=0
+for(const f of files)assert.ok(readFileSync(join(root,f)).equals(readFileSync(join(output,f))),f)
+const source=read('metrics.js')
+function stub(active,origin='https://zdravidar.ru',saved=null,path='/'){
+  const events={},calls=[],scripts=[],storage=new Map()
+  if(saved)storage.set('zdravidar.analytics.v1',saved)
+  const target=()=>({addEventListener(k,f){(events[k]??=[]).push(f)}})
+  const options={},box={...target(),setAttribute(){},showModal(){this.open=true},close(){this.open=false}}
+  const location={pathname:path,origin,search:'?email=private',hash:'#private',reload(){this.reloaded=true}}
+  const document={title:'Здравидар',referrer:'https://ya.ru/?q=private',querySelector:()=>options,createElement:n=>n==='dialog'?box:{},head:{append:s=>scripts.push(s)},body:{append(){}},...target()}
+  const fire=(k,e)=>{for(const handler of events[k]||[])handler(e)}
+  const window={...target(),ym:(...args)=>calls.push(args),dispatchEvent:e=>fire(e.type,e)}
+  const context={window,document,URL,location,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}}
+  const code=source.replace(/const counter = \d+/, 'const counter = '+(active?12345:0))
+  runInNewContext(code,context)
+  return {fire,calls,scripts,box,context,options,location,choose:choice=>fire('click',{target:{dataset:{choice}}})}
+}
+const muted=stub(false),test=stub(true),declined=stub(true),offsite=stub(true,'http://127.0.0.1:8053','yes')
+assert.equal(muted.calls.length+offsite.calls.length,0)
+assert.equal(test.calls.length,0)
+assert.equal(test.box.open,true)
+declined.choose('no')
+assert.equal(declined.calls.length,0)
+test.choose('yes')
+assert.deepEqual(test.calls.map(c=>c[1]),['init','hit'])
+assert.equal(test.calls[0][2].webvisor,false)
+assert.equal(test.calls[0][2].defer,true)
+assert.equal(test.calls[1][2],'https://zdravidar.ru/')
+assert.equal(test.calls[1][3].referer,'https://ya.ru/')
+assert.equal(stub(true,undefined,'yes').calls.length,2)
+assert.equal(stub(true,undefined,'no').calls.length,0)
+test.fire('zdravidar',{detail:{name:'booking_confirmed',params:{}}})
+assert.equal(test.calls.length,2)
+test.fire('zdravidar',{detail:{name:'contact_click',params:{message:'private',channel:'private',name:'private'}}})
+assert.doesNotMatch(JSON.stringify(test.calls),/private/)
+test.options.onclick()
+test.choose('no')
+test.fire('zdravidar',{detail:{name:'booking_click',params:{}}})
+assert.equal(test.calls.length,3)
+assert.equal(test.location.reloaded,true)
+for(const [i,path] of urls.entries()){
+ const s=read(path.slice(1)+'index.html')
+ assert.equal(s.match(/<h1\b/g)?.length,1)
+ assert.ok(s.includes('rel="canonical" href="https://zdravidar.ru'+path+'"'))
+ assert.doesNotMatch(s,/noindex|nofollow|—/)
+ assert.ok(s.includes('src="/metrics.js"'))
+ assert.equal([...s.matchAll(/\sid="([^"]+)"/g)].length,new Set([...s.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size)
+ titles.add(s.match(/<title>(.+?)<\/title>/)[1])
+ descs.add(s.match(/name="description" content="(.+?)"/)[1])
+ JSON.parse(s.match(/application\/ld\+json">(.+?)<\/script>/)[1])
+ const anchorTags=Array.from(s.matchAll(/<a\s+([^>]+)>/g),m=>m[1])
+ const instrumented=stub(true,undefined,'yes',path)
+ const {context,fire,calls}=instrumented
+ const empty={contains:()=>false,addEventListener(){},setAttribute(){},getBoundingClientRect:()=>({bottom:3}),classList:{toggle(){},contains:()=>false}}
+ context.document.querySelector=()=>empty
+ context.document.getElementById=()=>null
+ context.document.querySelectorAll=()=>[]
+ context.CustomEvent=class {constructor(type,fields){this.type=type;Object.assign(this,fields)}}
+ context.window=Object.assign(context.window,{innerHeight:800})
+ runInNewContext(read('site.js'),context)
+ const hero=anchorTags.find(t=>t.includes('data-event="booking_click"')&&t.includes('data-place="hero"'))
+ assert.ok(hero.includes('data-id="'+ids[i]+'"'))
+ for(const t of anchorTags){
+  const ds=Object.fromEntries(Array.from(t.matchAll(/data-([\w-]+)="([^"]*)"/g),m=>[m[1],m[2]]))
+  if(ds.event==='booking_click'){
+   book++
+   assert.ok(t.includes('https://dikidi.net/ru/profile/vladimir_mixajlovich_2038980/service/'+ds.id+'"'))
+   if(i>0)assert.equal(ds.id,ids[i])
+   if(!i&&ds.place==='card')assert.ok(s.includes('<a '+t+'>В DIKIDI</a>'))
+  }
+  if(ds.event==='certificate_open'){
+   gifts++
+   const draft=new URL(t.match(/href="(.+?)"/)[1]).searchParams.get('text')
+   assert.ok(draft.replaceAll(' ','').includes(ds.gift+'₽'))
+  }
+  if(!ds.event&&!ds.channel)continue
+  const node={dataset:ds,closest:q=>q.startsWith('a[')?node:null}
+  const before=calls.length
+  fire('click',{target:node})
+  assert.equal(calls.length,before+1)
+  const [,method,name,fields]=calls.at(-1)
+  assert.equal(method,'reachGoal')
+  assert.equal(name,ds.event||'contact_click')
+  assert.ok(expected.includes(name))
+  assert.equal(fields.source_page,path)
+  assert.ok(fields.placement,JSON.stringify(ds))
+  if(ds.id)assert.equal(fields.service_id,ds.id)
+  if(ds.gift)assert.equal(fields.certificate,ds.gift)
+  if(ds.channel)assert.equal(fields.channel,ds.channel)
+  allEvents.add(name);clicks++
+ }
+}
+assert.deepEqual([...allEvents].sort(),expected.sort())
+assert.equal(titles.size,5);assert.equal(descs.size,5)
+assert.equal(book,17);assert.equal(gifts,3)
+for(const file of files.filter(n=>n.endsWith('.html'))){
+ const html=read(file)
+ for(const m of html.matchAll(/(?:src|href)="([/#][^"]*)"/g)){
+  const [p,hash]=m[1].split('#')
+  const dest=!p?file:p.slice(1)+(p.endsWith('/')?'index.html':'')
+  assert.ok(files.includes(dest),file+' '+dest)
+  if(hash)assert.ok(read(dest).includes('id="'+hash+'"'),dest+'#'+hash)
+  internal++
+ }
+}
+for(const file of files.filter(n=>n.endsWith('.css'))){
+ for(const m of read(file).matchAll(/url\(['"]?([^'")]+)['"]?\)/g)){
+  if(m[1].startsWith('data:'))continue
+  const p=posix.resolve('/',posix.dirname(file),m[1]).slice(1)
+  assert.ok(files.includes(p),p)
+ }
+}
+server.listen(0,'127.0.0.1')
+await once(server,'listening')
+const host='http://127.0.0.1:'+server.address().port
+try{
+ for(const f of files){
+  const r=await fetch(host+'/'+f.replace(/index\.html$/,''),{redirect:'manual'})
+  assert.equal(r.status,f==='kineziolog-novosibirsk/index.html'?301:200,f)
+  await r.arrayBuffer()
+ }
+ for (const old of ['/kineziolog-novosibirsk','/kineziolog-novosibirsk/','/index.html']){
+  const res=await fetch(host+old+'?utm_source=check',{redirect:'manual'})
+  assert.equal(res.status,301);assert.equal(res.headers.get('location'),'/?utm_source=check')
+ }
+ assert.equal((await fetch(host+'/missing-check/')).status,404)
+}finally{server.close();server.closeAllConnections()}
+console.log({internal,book,gifts,clicks,goals:allEvents.size,pages:titles.size})
+console.log('OK: локальные проверки, без обращений к Яндексу и DIKIDI')
