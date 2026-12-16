@@ -145,3 +145,21 @@ dialog .close{position:absolute;top:.7rem;right:.7rem;display:grid;place-items:c
 .stats-dialog{width:min(28rem,90vw);padding:1.6rem}.stats-dialog h2{font-size:1.5rem}.stats-dialog .row{justify-content:space-between;margin-top:.85rem;gap:.6rem}.stats-dialog button{font:600 1rem Manrope,sans-serif}
 .stats-dialog .btn{padding:.75rem 1rem}
 @media(max-width:980px){footer{flex-wrap:wrap}}
+
+@media(max-width:1140px){
+ nav.open{max-height:calc(100dvh - 6rem);overflow-y:auto;overscroll-behavior:contain}
+ .bar button,.call,dialog .close{min-width:44px;min-height:44px}
+}
+@media(max-width:760px){
+ .hero .row>a:not(.btn){display:inline-flex;align-items:center;min-height:44px;border:0;text-decoration:underline;text-underline-offset:4px}
+ .hero .row{row-gap:.4rem}
+ .purchase .btn,.controls button{min-height:44px}
+ .controls{gap:.25rem;padding-inline:.5rem}
+ .controls button{padding-inline:.55rem}
+ .controls span{white-space:nowrap}
+ .sticky.active .btn{max-width:100%;white-space:normal;text-align:center}
+}
+@media(max-height:480px) and (max-width:1140px){
+ .sticky.active{display:none}
+ #large{max-height:calc(92dvh - 4.5rem)}
+}

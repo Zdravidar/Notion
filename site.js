@@ -22,8 +22,13 @@ document.addEventListener('click',e=>{
 
 })
 const hero=document.querySelector('.hero'),end=document.querySelector('#contacts'),bar=document.querySelector('.sticky')
+const offers=Array.from(document.querySelectorAll('#formats, #certificates'))
 function update(){
- bar.classList.toggle('active',hero.getBoundingClientRect().bottom<=0&&end.getBoundingClientRect().top>innerHeight)
+ const inOffers=offers.some(section=>{
+  const bounds=section.getBoundingClientRect()
+  return bounds.top<innerHeight && bounds.bottom>0
+ })
+ bar.classList.toggle('active',!inOffers&&hero.getBoundingClientRect().bottom<=0&&end.getBoundingClientRect().top>innerHeight)
 }
 window.addEventListener('scroll',update,{passive:true})
 window.addEventListener('resize',update)
@@ -63,7 +68,7 @@ if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduc
 const order=document.getElementById('order'),viewer=document.getElementById('viewer')
 if(order&&viewer){
  const large=viewer.querySelector('#large')
- let slides=[],current=0,startX=0
+ let slides=[],current=0,swipe=null
  function displaySlide(n){
   current=(n+slides.length)%slides.length
   const source=slides[current].querySelector('img')
@@ -84,8 +89,14 @@ if(order&&viewer){
   if(e.key==='ArrowRight')displaySlide(current+1)
   if(e.key==='ArrowLeft')displaySlide(current-1)
  })
- large.addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX},{passive:true})
- large.addEventListener('touchend',e=>{const delta=e.changedTouches[0].clientX-startX;if(Math.abs(delta)>55)displaySlide(current-Math.sign(delta))},{passive:true})
+ large.addEventListener('touchstart',e=>{swipe=e.touches.length===1?e.touches[0]:null},{passive:true})
+ large.addEventListener('touchend',e=>{
+  if(!swipe)return
+  const touch=e.changedTouches[0]
+  const dx=touch.clientX-swipe.clientX,dy=touch.clientY-swipe.clientY
+  swipe=null
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))displaySlide(current-Math.sign(dx))
+ },{passive:true})
  document.querySelectorAll('.buy').forEach(button=>button.addEventListener('click',e=>{
   if(!order.showModal||e.ctrlKey||e.metaKey||e.shiftKey)return
   e.preventDefault()
