@@ -17,7 +17,9 @@ document.addEventListener('click',e=>{
  if(id)params.service_id=id
  if(place)params.placement=place
  if(!place)params.placement=link.closest('header')?'header':link.closest('#contacts')?'footer':link.closest('.hero')?'hero':'body'
- const name=event||'contact_click'
+ if(!event && channel==='map')return
+ const name=event||(channel==='reviews'?'reviews_click':'contact_click')
+ if(channel==='reviews')params.placement='reviews'
  window.dispatchEvent(new CustomEvent('zdravidar',{detail:{name,params}}))
 
 })

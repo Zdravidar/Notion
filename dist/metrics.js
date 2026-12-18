@@ -1,6 +1,6 @@
-/* Положительный ID своего счётчика задаётся только после настройки целей. */
+/* Общий счётчик. Инициализация только при согласии на статистику. */
 (() => {
-  const counter = 0
+  const counter = 115191797
   if (!Number.isSafeInteger(counter) || counter <= 0 ||
       location.origin !== 'https://zdravidar.ru') return
 

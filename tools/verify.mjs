@@ -16,6 +16,8 @@ const allEvents=new Set(),titles=new Set(),descs=new Set()
 let internal=0,book=0,gifts=0,clicks=0
 for(const f of files)assert.ok(readFileSync(join(root,f)).equals(readFileSync(join(output,f))),f)
 const source=read('metrics.js')
+assert.match(source,/const counter = 115191797\b/)
+const counts={}
 function stub(active,origin='https://zdravidar.ru',saved=null,path='/'){
   const events={},calls=[],scripts=[],storage=new Map()
   if(saved)storage.set('zdravidar.analytics.v1',saved)
@@ -58,7 +60,9 @@ for(const [i,path] of urls.entries()){
  assert.equal(s.match(/<h1\b/g)?.length,1)
  assert.ok(s.includes('rel="canonical" href="https://zdravidar.ru'+path+'"'))
  assert.doesNotMatch(s,/noindex|nofollow|—/)
- assert.ok(s.includes('src="/metrics.js"'))
+ assert.equal(s.split('src="/metrics.js"').length,2)
+ assert.doesNotMatch(s,/mc\.yandex\.ru\/(?:metrika|watch)|\bym\s*\(/)
+ assert.ok(s.includes('stats-options'))
  assert.equal([...s.matchAll(/\sid="([^"]+)"/g)].length,new Set([...s.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size)
  titles.add(s.match(/<title>(.+?)<\/title>/)[1])
  descs.add(s.match(/name="description" content="(.+?)"/)[1])
@@ -92,10 +96,13 @@ for(const [i,path] of urls.entries()){
   const node={dataset:ds,closest:q=>q.startsWith('a[')?node:null}
   const before=calls.length
   fire('click',{target:node})
+  if(ds.channel==='map'&&!ds.event){assert.equal(calls.length,before);continue}
   assert.equal(calls.length,before+1)
   const [,method,name,fields]=calls.at(-1)
   assert.equal(method,'reachGoal')
-  assert.equal(name,ds.event||'contact_click')
+  assert.equal(name,ds.event||(ds.channel==='reviews'?'reviews_click':'contact_click'))
+  if(name==='contact_click')assert.ok(['phone','telegram'].includes(ds.channel))
+  counts[name]=(counts[name]||0)+1
   assert.ok(expected.includes(name))
   assert.equal(fields.source_page,path)
   assert.ok(fields.placement,JSON.stringify(ds))
@@ -107,6 +114,7 @@ for(const [i,path] of urls.entries()){
 }
 assert.deepEqual([...allEvents].sort(),expected.sort())
 assert.equal(titles.size,5);assert.equal(descs.size,5)
+console.log(counts)
 assert.equal(book,17);assert.equal(gifts,3)
 for(const file of files.filter(n=>n.endsWith('.html'))){
  const html=read(file)
