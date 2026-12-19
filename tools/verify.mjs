@@ -18,43 +18,38 @@ for(const f of files)assert.ok(readFileSync(join(root,f)).equals(readFileSync(jo
 const source=read('metrics.js')
 assert.match(source,/const counter = 115191797\b/)
 const counts={}
-function stub(active,origin='https://zdravidar.ru',saved=null,path='/'){
-  const events={},calls=[],scripts=[],storage=new Map()
-  if(saved)storage.set('zdravidar.analytics.v1',saved)
+function stub(active,origin='https://zdravidar.ru',path='/'){
+  const events={},calls=[],scripts=[]
   const target=()=>({addEventListener(k,f){(events[k]??=[]).push(f)}})
-  const options={},box={...target(),setAttribute(){},showModal(){this.open=true},close(){this.open=false}}
-  const location={pathname:path,origin,search:'?email=private',hash:'#private',reload(){this.reloaded=true}}
-  const document={title:'Здравидар',referrer:'https://ya.ru/?q=private',querySelector:()=>options,createElement:n=>n==='dialog'?box:{},head:{append:s=>scripts.push(s)},body:{append(){}},...target()}
+  const location={pathname:path,origin,search:'?email=private',hash:'#private'}
+  const document={title:'Здравидар',referrer:'https://ya.ru/?q=private',createElement:()=>({}),head:{append:s=>scripts.push(s)},...target()}
   const fire=(k,e)=>{for(const handler of events[k]||[])handler(e)}
-  const window={...target(),ym:(...args)=>calls.push(args),dispatchEvent:e=>fire(e.type,e)}
-  const context={window,document,URL,location,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}}
-  const code=source.replace(/const counter = \d+/, 'const counter = '+(active?12345:0))
+  const window={...target(),dispatchEvent:e=>fire(e.type,e)}
+  const context={window,document,URL,location}
+  const code=active ? source : source.replace(/const counter = \d+/, 'const counter = 0')
   runInNewContext(code,context)
-  return {fire,calls,scripts,box,context,options,location,choose:choice=>fire('click',{target:{dataset:{choice}}})}
+  if(window.ym){
+    calls.push(...window.ym.a.map(args=>Array.from(args)))
+    window.ym=(...args)=>calls.push(args)
+  }
+  return {fire,calls,scripts,context}
 }
-const muted=stub(false),test=stub(true),declined=stub(true),offsite=stub(true,'http://127.0.0.1:8053','yes')
-assert.equal(muted.calls.length+offsite.calls.length,0)
-assert.equal(test.calls.length,0)
-assert.equal(test.box.open,true)
-declined.choose('no')
-assert.equal(declined.calls.length,0)
-test.choose('yes')
+for(const inactive of [stub(false),stub(true,'http://127.0.0.1:8053'),stub(true,undefined,'/privacy/')]){
+  assert.equal(inactive.scripts.length,0)
+}
+const test=stub(true)
+assert.equal(test.scripts.length,1)
+assert.equal(test.scripts[0].src,'https://mc.yandex.ru/metrika/tag.js?id=115191797')
 assert.deepEqual(test.calls.map(c=>c[1]),['init','hit'])
-assert.equal(test.calls[0][2].webvisor,false)
+assert.equal(test.calls[0][2].webvisor,true)
 assert.equal(test.calls[0][2].defer,true)
 assert.equal(test.calls[1][2],'https://zdravidar.ru/')
 assert.equal(test.calls[1][3].referer,'https://ya.ru/')
-assert.equal(stub(true,undefined,'yes').calls.length,2)
-assert.equal(stub(true,undefined,'no').calls.length,0)
 test.fire('zdravidar',{detail:{name:'booking_confirmed',params:{}}})
 assert.equal(test.calls.length,2)
 test.fire('zdravidar',{detail:{name:'contact_click',params:{message:'private',channel:'private',name:'private'}}})
 assert.doesNotMatch(JSON.stringify(test.calls),/private/)
-test.options.onclick()
-test.choose('no')
-test.fire('zdravidar',{detail:{name:'booking_click',params:{}}})
 assert.equal(test.calls.length,3)
-assert.equal(test.location.reloaded,true)
 for(const [i,path] of urls.entries()){
  const s=read(path.slice(1)+'index.html')
  assert.equal(s.match(/<h1\b/g)?.length,1)
@@ -62,13 +57,14 @@ for(const [i,path] of urls.entries()){
  assert.doesNotMatch(s,/noindex|nofollow|—/)
  assert.equal(s.split('src="/metrics.js"').length,2)
  assert.doesNotMatch(s,/mc\.yandex\.ru\/(?:metrika|watch)|\bym\s*\(/)
- assert.ok(s.includes('stats-options'))
+ assert.doesNotMatch(s,/stats-options|Настройки аналитики/)
  assert.equal([...s.matchAll(/\sid="([^"]+)"/g)].length,new Set([...s.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size)
  titles.add(s.match(/<title>(.+?)<\/title>/)[1])
  descs.add(s.match(/name="description" content="(.+?)"/)[1])
  JSON.parse(s.match(/application\/ld\+json">(.+?)<\/script>/)[1])
  const anchorTags=Array.from(s.matchAll(/<a\s+([^>]+)>/g),m=>m[1])
- const instrumented=stub(true,undefined,'yes',path)
+ const instrumented=stub(true,undefined,path)
+ assert.equal(instrumented.calls[1][2], 'https://zdravidar.ru'+path)
  const {context,fire,calls}=instrumented
  const empty={contains:()=>false,addEventListener(){},setAttribute(){},getBoundingClientRect:()=>({bottom:3}),classList:{toggle(){},contains:()=>false}}
  context.document.querySelector=()=>empty
