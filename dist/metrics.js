@@ -9,7 +9,7 @@
   const allowed = {
     placement:['header','hero','card','sticky','footer','reviews','certificates','gallery','example','body'],
     channel:['telegram','phone','reviews','map'],
-    service_id:['22173191','22038680','22038978','22993765'],
+    service_id:['kine_osteo','22038680','22038978','22993765'],
     certificate:['750','1000','2000']
   }
   const route = location.pathname.replace(/index\.html$/, '')

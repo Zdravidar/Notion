@@ -178,3 +178,9 @@ dialog .close{position:absolute;top:.7rem;right:.7rem;display:grid;place-items:c
  .concerns li:nth-last-child(2){border-bottom:0}
  .concerns a{padding:1rem 0;gap:.32rem .75rem}
 }
+
+/* Keep the combined service name and contact button within the card. */
+.hero.back h1{font-size:clamp(2rem,4.2vw,4.45rem);overflow-wrap:anywhere}
+.cards h3 a[data-id="kine_osteo"]{overflow-wrap:anywhere}
+@media(max-width:760px){.hero.back h1{font-size:clamp(1.75rem,8vw,3rem)}}
+@media(max-width:385px){.hero .row .btn[data-id="kine_osteo"]{padding-inline:.75rem}}
