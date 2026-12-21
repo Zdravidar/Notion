@@ -243,3 +243,9 @@ dialog .close{position:absolute;top:.7rem;right:.7rem;display:grid;place-items:c
 }
 @media(max-width:980px){.rev-grid,.rev-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.rev-head{padding:1rem}.rev-launch{width:100%;justify-content:center}.rev-grid,.rev-platforms{grid-template-columns:1fr}.rev-card{min-height:0}.rev-tab,.rev-more{min-height:40px}}
+.edu-list{margin:.6rem 0 0;padding:0;list-style:none;display:grid;gap:.75rem;color:var(--muted)}
+.edu-list li{line-height:1.45}
+.edu-list strong{display:block;color:var(--pine)}
+.addresses{margin:.9rem 0 1rem;padding:0;list-style:none;display:grid;gap:.8rem;color:#e2eee8;font-size:.96rem;line-height:1.48}
+.addresses li strong{display:block;color:#fff;font-weight:700}
+.bring-note{margin:.6rem 0 1rem;font-size:.95rem;color:#ffdfc9;font-weight:600}
