@@ -363,14 +363,16 @@
     container.textContent = ''
     const allPlatforms = ['yandex', '2gis', 'avito']
     let activePlatform = 'all'
-    let activeService = 'all'
-    let groupByService = false
-    let isOpen = container.dataset.open === 'true'
-
     const itemsWithGroups = items.map(r => ({
       ...r,
       _groups: getServiceGroups(r)
     }))
+    const requestedService = String(container.dataset.service || '').trim()
+    const presetGroup = SERVICE_GROUPS.find(g => g.id === requestedService)
+    const presetCount = presetGroup ? itemsWithGroups.filter(r => r._groups.includes(presetGroup.id)).length : 0
+    let activeService = presetGroup && presetCount > 0 ? presetGroup.id : 'all'
+    let groupByService = false
+    let isOpen = container.dataset.open === 'true'
 
     const rated = items.filter(x => Number.isFinite(x.rating))
     const avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1).replace('.', ',') : ''
@@ -381,6 +383,7 @@
     if (items.length) {
       let summary = (avg ? '★ ' + avg + ' из 5 · ' : '') + 'Отзывов: ' + items.length
       if (stats.duplicatesRemoved > 0) summary += ' (объединено дублей: ' + stats.duplicatesRemoved + ')'
+      if (activeService !== 'all' && presetGroup) summary += ' · Направление: ' + presetGroup.label + ' (' + presetCount + ')'
       meta.textContent = summary
     } else {
       meta.textContent = 'Отзывы собираются с Яндекс Карт, 2ГИС и Авито. Дубли объединяются с сохранением ссылок на источники.'
@@ -398,7 +401,8 @@
       launchBtn.setAttribute('aria-controls', 'reviews-panel')
 
       const launchLabel = el('span', 'rev-launch-text', isOpen ? 'Скрыть отзывы' : 'Посмотреть отзывы')
-      const launchCount = el('span', 'rev-launch-count', items.length + (avg ? ' · ★ ' + avg : ''))
+      const launchNum = activeService !== 'all' ? presetCount : items.length
+      const launchCount = el('span', 'rev-launch-count', launchNum + (avg ? ' · ★ ' + avg : ''))
       launchBtn.append(launchLabel, launchCount)
 
       const setWidgetOpen = nextOpen => {
@@ -554,7 +558,7 @@
           const sec = el('section', 'rev-section')
           const sHead = el('div', 'rev-section-head')
           sHead.append(el('h3', '', grp.label + ' (' + list.length + ')'))
-          if (grp.url) {
+          if (grp.url && (typeof location === 'undefined' || location.pathname !== grp.url)) {
             const link = el('a', '', 'Об услуге →')
             link.href = grp.url
             sHead.append(link)
@@ -603,9 +607,10 @@
 
       const serviceBtns = []
       const makeServiceBtn = (id, label, count) => {
-        const btn = el('button', 'rev-tab' + (id === 'all' ? ' is-active' : ''), label + ' (' + count + ')')
+        const isCurrent = id === activeService
+        const btn = el('button', 'rev-tab' + (isCurrent ? ' is-active' : ''), label + ' (' + count + ')')
         btn.type = 'button'
-        btn.setAttribute('aria-pressed', String(id === 'all'))
+        btn.setAttribute('aria-pressed', String(isCurrent))
         btn.addEventListener('click', () => {
           activeService = id
           for (const b of serviceBtns) {

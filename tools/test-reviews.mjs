@@ -9,7 +9,7 @@ const code = readFileSync(join(root, 'reviews.js'), 'utf8')
 
 const sandbox = { URL, Intl, globalThis: {} }
 runInNewContext(code, sandbox)
-const { dedupeReviews, safeUrl, authorsMatch, getServiceGroups } = sandbox.globalThis.ZdravidarReviews
+const { dedupeReviews, safeUrl, authorsMatch, getServiceGroups, renderWidget } = sandbox.globalThis.ZdravidarReviews
 
 assert.equal(authorsMatch('сергей ватутин', 'Сергей Плюснин'), false)
 assert.equal(authorsMatch('Ирина', 'Ирина Золотых'), true)
@@ -107,5 +107,53 @@ const ruSorted = dedupeReviews([
   { platform: '2gis', author: 'Б', rating: 5, date: '8 ноября 2026', text: 'Второй тестовый отзыв с русской датой и годом.', url: 'https://2gis.ru/' }
 ])
 assert.equal(ruSorted.items[0].author, 'Б')
+
+// 6. Фильтрация по data-service при монтировании виджета на странице услуги
+function makeDom() {
+  const makeNode = (tag) => {
+    const node = {
+      tagName: tag.toUpperCase(),
+      children: [],
+      dataset: {},
+      attributes: {},
+      className: '',
+      _text: '',
+      hidden: false,
+      classList: {
+        toggle(cls, force) {
+          const parts = new Set(node.className.split(/\s+/).filter(Boolean))
+          const next = force === undefined ? !parts.has(cls) : Boolean(force)
+          if (next) parts.add(cls); else parts.delete(cls)
+          node.className = [...parts].join(' ')
+        },
+        contains(cls) { return node.className.split(/\s+/).includes(cls) }
+      },
+      setAttribute(k, v) { node.attributes[k] = String(v) },
+      getAttribute(k) { return node.attributes[k] },
+      addEventListener() {},
+      append(...args) { node.children.push(...args) },
+      get textContent() { return node._text },
+      set textContent(v) { node._text = String(v); if (!v) node.children = [] }
+    }
+    return node
+  }
+  const doc = { createElement: makeNode, getElementById: () => null, addEventListener() {} }
+  return { doc, makeNode }
+}
+const { doc, makeNode } = makeDom()
+const domSandbox = { URL, Intl, document: doc, globalThis: {} }
+runInNewContext(code, domSandbox)
+const container = makeNode('div')
+container.dataset.service = 'ladanie'
+container.dataset.open = 'true'
+domSandbox.globalThis.ZdravidarReviews.renderWidget(container, distinct.items, distinct.stats)
+const findCards = (n) => [
+  ...(n.tagName === 'ARTICLE' ? [n] : []),
+  ...(n.children || []).flatMap(c => typeof c === 'object' ? findCards(c) : [])
+]
+const ladanieCards = findCards(container)
+assert.equal(ladanieCards.length, 1)
+assert.equal(ladanieCards[0].dataset.author, 'Мария')
+assert.equal(ladanieCards[0].dataset.groups, 'ladanie')
 
 console.log('OK: тесты виджета и дедупликации отзывов пройдены')
