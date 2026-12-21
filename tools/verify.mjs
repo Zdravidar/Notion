@@ -7,7 +7,7 @@ import {server} from './preview.mjs'
 import {root,output,files} from './build.mjs'
 const read=name=>readFileSync(join(output,name),'utf8')
 const urls=['/','/uslugi/online/','/uslugi/p-dtr/','/uslugi/ladanie/','/uslugi/spina-sheya/']
-const articleUrls=['/problemy/ne-mogu-rasslabitsya/','/problemy/napryazhenie-v-plechah/','/problemy/bol-v-shee-pri-povorote/','/problemy/bol-v-pleche-pri-podyome-ruki/']
+const articleUrls=['/problemy/ne-mogu-rasslabitsya/','/problemy/napryazhenie-v-plechah/','/problemy/bol-v-shee-pri-povorote/','/problemy/bol-v-pleche-pri-podyome-ruki/','/problemy/napryazhenie-v-tele/','/problemy/poyasnica-pri-sidenii-i-naklone/']
 const ids=['22038680','22993765','22038680','22038978','22038680']
 const expected=['booking_click','contact_click','format_open','formats_click','profile_click','reviews_click','certificates_click','certificate_open','certificate_contact']
 const sitemap=Array.from(read('sitemap.xml').matchAll(/<loc>https:\/\/zdravidar.ru([^<]+)<\/loc>/g),m=>m[1])
