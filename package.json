@@ -7,7 +7,7 @@
     "build": "node tools/build.mjs",
     "dev": "node tools/preview.mjs",
     "preview": "node tools/preview.mjs",
-    "test": "node tools/verify.mjs"
+    "test": "node tools/verify.mjs && node tools/test-reviews.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

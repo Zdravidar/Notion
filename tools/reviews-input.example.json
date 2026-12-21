@@ -1,0 +1,29 @@
+{
+  "reviews": [
+    {
+      "platform": "yandex",
+      "author": "Имя клиента",
+      "rating": 5,
+      "date": "2026-12-15",
+      "service": "Кинезиология + остеопатия",
+      "text": "Текст реального отзыва с Яндекс Карт",
+      "url": "https://yandex.ru/maps/org/kineziolog/157285933497/reviews/"
+    },
+    {
+      "platform": "2gis",
+      "author": "Имя клиента",
+      "rating": 5,
+      "date": "2026-12-15",
+      "text": "Текст этого же отзыва в 2ГИС",
+      "url": "https://2gis.ru/novosibirsk/firm/70000001115220092/tab/reviews"
+    },
+    {
+      "platform": "avito",
+      "author": "Имя клиента",
+      "rating": 5,
+      "date": "2026-12-16",
+      "text": "Текст этого же отзыва на Авито",
+      "url": "https://www.avito.ru/brands/0aaefcbfe3a661cf93c572bfed80f14f/all?src=search_seller_info&iid=8081855956&sellerId=78ba6ded5d8288b2889fa5400c4b1c"
+    }
+  ]
+}

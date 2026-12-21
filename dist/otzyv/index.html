@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#163e38">
+  <title>Здравидар – обратная связь</title>
+  <style>
+    :root {
+      --bg: #fdfcf9;
+      --sage: #e7f1eb;
+      --primary: #163e38;
+      --primary-dark: #0f2c28;
+      --accent: #ae5032;
+      --star: #f2b01e;
+      --text: #27423e;
+      --muted: #48605b;
+      --border: #d6e0db;
+      --danger: #b42318;
+      --success: #185348;
+      --shadow: 0 18px 50px rgba(22, 62, 56, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at top left, rgba(231, 241, 235, 0.9), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: Manrope, "Segoe UI", Arial, sans-serif;
+    }
+
+    button, textarea, input { font: inherit; }
+
+    .app { width: 100%; max-width: 520px; }
+
+    .card {
+      min-height: 470px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 32px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .screen {
+      width: 100%;
+      text-align: center;
+      animation: screenIn 0.4s ease both;
+    }
+
+    .hidden { display: none !important; }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+      color: var(--primary);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+
+    .brand svg {
+      width: 38px;
+      height: 38px;
+      flex: none;
+    }
+
+    h1 {
+      margin: 0 auto 14px;
+      max-width: 420px;
+      color: var(--primary);
+      font-size: clamp(24px, 5vw, 30px);
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+
+    p {
+      margin: 0 auto 24px;
+      max-width: 420px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 26px 0 0;
+    }
+
+    .star {
+      width: 54px;
+      height: 54px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #d6e0db;
+      cursor: pointer;
+      font-size: 48px;
+      line-height: 1;
+      transition: color 0.2s ease, transform 0.2s ease, filter 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .star:hover,
+    .star:focus-visible,
+    .star.active {
+      color: var(--star);
+      transform: translateY(-5px) scale(1.08);
+      filter: drop-shadow(0 5px 8px rgba(242, 176, 30, 0.28));
+      outline: none;
+    }
+
+    .star.selected { animation: starPop 0.45s ease both; }
+
+    textarea,
+    .contact-input {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      outline: none;
+      color: var(--text);
+      background: #fbfdfb;
+      font-size: 16px;
+      line-height: 1.5;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea {
+      min-height: 140px;
+      resize: vertical;
+      margin: 20px 0 12px;
+    }
+
+    .contact-input {
+      margin: 0 0 16px;
+    }
+
+    textarea:focus,
+    .contact-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(22, 62, 56, 0.12);
+    }
+
+    .button {
+      width: 100%;
+      min-height: 54px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 22px;
+      border: 0;
+      border-radius: 99px;
+      color: #fff;
+      background: var(--primary);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .button:hover {
+      background: var(--accent);
+      box-shadow: 0 8px 18px rgba(174, 80, 50, 0.22);
+    }
+
+    .button:active { transform: scale(0.98); }
+    .button:disabled { cursor: wait; opacity: 0.75; }
+
+    .review-buttons {
+      display: grid;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .review-button {
+      min-height: 56px;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .yandex { background: #fc3f1d; }
+    .yandex:hover { background: #dc2d10; }
+    .gis { background: #16a85a; }
+    .gis:hover { background: #108b49; }
+    .avito { background: #0099f7; }
+    .avito:hover { background: #007ecc; }
+    .dikidi { background: var(--primary); }
+    .dikidi:hover { background: var(--accent); }
+
+    .message {
+      min-height: 24px;
+      margin: 12px 0 0;
+      color: var(--danger);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .status-icon {
+      width: 68px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 22px;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--success);
+      font-size: 34px;
+      animation: iconIn 0.45s ease both;
+    }
+
+    .status-icon.error { background: var(--danger); }
+
+    .loader {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .retry { margin-top: 16px; }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      text-underline-offset: 4px;
+    }
+
+    .back-link:hover { color: var(--accent); }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32) rotate(-8deg); }
+      100% { transform: scale(1.08); }
+    }
+
+    @keyframes iconIn {
+      from { opacity: 0; transform: scale(0.5); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .card { min-height: 440px; padding: 30px 20px; border-radius: 20px; }
+      .stars { gap: 2px; }
+      .star { width: 48px; height: 48px; font-size: 42px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="card" aria-live="polite">
+      <!-- Экран оценки -->
+      <div class="screen" id="ratingScreen">
+        <a class="brand" id="brandHome" href="/">
+          <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <g stroke-width="2.6">
+              <path d="M3 30c12-8 22 8 42-2M6 36c13-6 20 7 36-1M13 41q9 5 21 0"/>
+              <path stroke="#ae5032" d="M11 23a13 13 0 0 1 26 0M24 2v4M9 8l3 3m24 0 3-3M3 18l4 1m34 0 4-1"/>
+            </g>
+          </svg>
+          Здравидар
+        </a>
+
+        <h1>Оцените, пожалуйста, качество работы мастера</h1>
+
+        <div class="stars" id="stars" role="radiogroup" aria-label="Оценка от 1 до 5">
+          <button class="star" type="button" data-rating="1" aria-label="1 звезда">★</button>
+          <button class="star" type="button" data-rating="2" aria-label="2 звезды">★</button>
+          <button class="star" type="button" data-rating="3" aria-label="3 звезды">★</button>
+          <button class="star" type="button" data-rating="4" aria-label="4 звезды">★</button>
+          <button class="star" type="button" data-rating="5" aria-label="5 звёзд">★</button>
+        </div>
+
+        <a class="back-link" id="backHome1" href="/">Вернуться на сайт</a>
+      </div>
+
+      <!-- Экран отзыва для оценок 1–4 -->
+      <div class="screen hidden" id="reviewScreen">
+        <h1>Спасибо за вашу оценку</h1>
+        <p>Нам важно становиться лучше. Пожалуйста, расскажите, что пошло не так и что можно улучшить.</p>
+
+        <form id="reviewForm" novalidate>
+          <textarea
+            id="review"
+            placeholder="Напишите ваш отзыв..."
+            required
+            aria-label="Ваш отзыв"
+          ></textarea>
+
+          <input
+            class="contact-input"
+            id="contact"
+            type="text"
+            placeholder="Телефон или Telegram для связи (по желанию)"
+            aria-label="Контакт для обратной связи"
+          />
+
+          <button class="button" id="sendReviewButton" type="submit">
+            <span class="button-label">Отправить</span>
+          </button>
+
+          <div class="message" id="reviewMessage" role="alert"></div>
+        </form>
+      </div>
+
+      <!-- Экран благодарности -->
+      <div class="screen hidden" id="thanksScreen">
+        <div class="status-icon">✓</div>
+        <h1>Благодарим за оценку!</h1>
+        <p>Ваше сообщение отправлено напрямую мастеру и поможет сделать приёмы лучше.</p>
+        <a class="back-link" id="backHome2" href="/">Вернуться на сайт</a>
+      </div>
+
+      <!-- Экран для оценки 5 -->
+      <div class="screen hidden" id="positiveScreen">
+        <div class="status-icon">✓</div>
+        <h1>Благодарим за оценку!</h1>
+        <p>Пожалуйста, напишите пару добрых слов на удобной для вас площадке.</p>
+
+        <div class="review-buttons">
+          <a
+            class="button review-button yandex"
+            href="https://yandex.ru/maps/org/kineziolog/157285933497/?add-review=true"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Яндекс Карты
+          </a>
+
+          <a
+            class="button review-button gis"
+            href="https://2gis.ru/novosibirsk/search/%D0%BA%D0%B8%D0%BD%D0%B5%D0%B7%D0%B8%D0%BE%D0%BB%D0%BE%D0%B3/firm/70000001115220092/tab/reviews?m=82.966546%2C55.004736%2F12.84"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            2ГИС
+          </a>
+
+          <a
+            class="button review-button avito"
+            href="https://www.avito.ru/brands/0aaefcbfe3a661cf93c572bfed80f14f/all?src=search_seller_info&iid=8081855956&sellerId=78ba6ded5d8288b2889fa5400c4b1c#login?next=authCallbackAddReview&authsrc=rev"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Авито
+          </a>
+
+          <a
+            class="button review-button dikidi"
+            href="https://dikidi.net/2038980"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            DIKIDI
+          </a>
+        </div>
+
+        <a class="back-link" id="backHome3" href="/">Вернуться на сайт</a>
+      </div>
+
+      <!-- Экран ошибки -->
+      <div class="screen hidden" id="errorScreen">
+        <div class="status-icon error">!</div>
+        <h1>Не удалось отправить оценку</h1>
+        <p id="errorText">Проверьте подключение к интернету и попробуйте ещё раз.</p>
+        <button class="button retry" id="retryButton" type="button">Повторить отправку</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SCRIPT_URL =
+      "https://script.google.com/macros/s/AKfycbxBghzT-THWc1eyL4bbM9Xaf6muKw1N5mOLvR2K3wgzX5CFhyVdvfsFy-NKDuSVMRrR/exec";
+
+    if (location.protocol === "file:") {
+      for (const id of ["brandHome", "backHome1", "backHome2", "backHome3"]) {
+        const el = document.getElementById(id);
+        if (el) el.href = "../preview.html#reviews";
+      }
+    }
+
+    const ratingScreen = document.getElementById("ratingScreen");
+    const reviewScreen = document.getElementById("reviewScreen");
+    const thanksScreen = document.getElementById("thanksScreen");
+    const positiveScreen = document.getElementById("positiveScreen");
+    const errorScreen = document.getElementById("errorScreen");
+
+    const stars = [...document.querySelectorAll(".star")];
+    const reviewForm = document.getElementById("reviewForm");
+    const reviewField = document.getElementById("review");
+    const contactField = document.getElementById("contact");
+    const sendReviewButton = document.getElementById("sendReviewButton");
+    const reviewMessage = document.getElementById("reviewMessage");
+    const retryButton = document.getElementById("retryButton");
+    const errorText = document.getElementById("errorText");
+
+    let selectedRating = 0;
+    let lastPayload = null;
+
+    function showScreen(screen) {
+      [ratingScreen, reviewScreen, thanksScreen, positiveScreen, errorScreen]
+        .forEach((item) => item.classList.add("hidden"));
+      screen.classList.remove("hidden");
+    }
+
+    function getTechnicalData() {
+      const ua = navigator.userAgent;
+      const browserInfo = getBrowserInfo(ua);
+
+      return {
+        datetime: new Date().toISOString(),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+        language: navigator.language || "",
+        browser: browserInfo.name,
+        browserVersion: browserInfo.version,
+        operatingSystem: getOperatingSystem(ua),
+        deviceType: getDeviceType(),
+        screenWidth: window.screen.width,
+        screenHeight: window.screen.height,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        userAgent: ua,
+        pageUrl: window.location.href,
+        referrer: document.referrer || ""
+      };
+    }
+
+    function getBrowserInfo(ua) {
+      let match;
+      if ((match = ua.match(/Edg\/([\d.]+)/))) return { name: "Microsoft Edge", version: match[1] };
+      if ((match = ua.match(/OPR\/([\d.]+)/))) return { name: "Opera", version: match[1] };
+      if ((match = ua.match(/Chrome\/([\d.]+)/))) return { name: "Google Chrome", version: match[1] };
+      if ((match = ua.match(/Firefox\/([\d.]+)/))) return { name: "Mozilla Firefox", version: match[1] };
+      if ((match = ua.match(/Version\/([\d.]+).*Safari/))) return { name: "Safari", version: match[1] };
+      return { name: "Неизвестный браузер", version: "" };
+    }
+
+    function getOperatingSystem(ua) {
+      if (/Windows/i.test(ua)) return "Windows";
+      if (/Android/i.test(ua)) return "Android";
+      if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
+      if (/Mac OS X/i.test(ua)) return "macOS";
+      if (/Linux/i.test(ua)) return "Linux";
+      return "Неизвестная ОС";
+    }
+
+    function getDeviceType() {
+      const width = Math.min(window.innerWidth, window.screen.width);
+      if (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        return width <= 600 ? "Смартфон" : "Планшет";
+      }
+      return "Компьютер";
+    }
+
+    function createPayload(rating, review = "") {
+      return {
+        rating,
+        review: review.trim(),
+        ...getTechnicalData()
+      };
+    }
+
+    async function sendToGoogleAppsScript(payload) {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Ошибка сервера: ${response.status}`);
+      }
+
+      const responseText = await response.text();
+      if (responseText) {
+        try {
+          const result = JSON.parse(responseText);
+          if (result.success === false || result.error) {
+            throw new Error(result.error || "Сервер отклонил данные");
+          }
+        } catch (error) {
+          if (error.message.includes("Сервер отклонил")) throw error;
+        }
+      }
+      return true;
+    }
+
+    function setButtonLoading(button, isLoading) {
+      button.disabled = isLoading;
+      button.innerHTML = isLoading
+        ? '<span class="loader" aria-label="Отправка"></span>'
+        : '<span class="button-label">Отправить</span>';
+    }
+
+    async function submitRating(payload, successScreen) {
+      lastPayload = payload;
+      showScreen(successScreen === positiveScreen ? positiveScreen : thanksScreen);
+
+      try {
+        await sendToGoogleAppsScript(payload);
+      } catch (error) {
+        console.error(error);
+        errorText.textContent = "Проверьте подключение к интернету и попробуйте отправить ещё раз.";
+        showScreen(errorScreen);
+      }
+    }
+
+    stars.forEach((star) => {
+      star.addEventListener("mouseenter", () => {
+        const rating = Number(star.dataset.rating);
+        stars.forEach((item) => item.classList.toggle("active", Number(item.dataset.rating) <= rating));
+      });
+
+      star.addEventListener("focus", () => {
+        const rating = Number(star.dataset.rating);
+        stars.forEach((item) => item.classList.toggle("active", Number(item.dataset.rating) <= rating));
+      });
+
+      star.addEventListener("click", async () => {
+        selectedRating = Number(star.dataset.rating);
+        stars.forEach((item) => {
+          const isSelected = Number(item.dataset.rating) <= selectedRating;
+          item.classList.toggle("active", isSelected);
+          item.classList.toggle("selected", isSelected);
+          item.setAttribute("aria-checked", Number(item.dataset.rating) === selectedRating);
+        });
+
+        const payload = createPayload(selectedRating);
+        if (selectedRating === 5) {
+          await submitRating(payload, positiveScreen);
+        } else {
+          showScreen(reviewScreen);
+          reviewField.focus();
+        }
+      });
+    });
+
+    document.getElementById("stars").addEventListener("mouseleave", () => {
+      stars.forEach((item) => item.classList.toggle("active", Number(item.dataset.rating) <= selectedRating));
+    });
+
+    reviewForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const review = reviewField.value.trim();
+      const contact = contactField.value.trim();
+      reviewMessage.textContent = "";
+
+      if (!review) {
+        reviewMessage.textContent = "Пожалуйста, напишите ваш отзыв.";
+        reviewField.focus();
+        return;
+      }
+
+      const combinedReview = contact ? `${review}\nКонтакт: ${contact}` : review;
+      const payload = createPayload(selectedRating, combinedReview);
+      setButtonLoading(sendReviewButton, true);
+
+      try {
+        await sendToGoogleAppsScript(payload);
+        reviewForm.reset();
+        setButtonLoading(sendReviewButton, false);
+        showScreen(thanksScreen);
+      } catch (error) {
+        console.error(error);
+        setButtonLoading(sendReviewButton, false);
+        reviewMessage.textContent = "Не удалось отправить отзыв. Проверьте интернет и попробуйте ещё раз.";
+      }
+    });
+
+    retryButton.addEventListener("click", async () => {
+      if (!lastPayload) {
+        showScreen(ratingScreen);
+        return;
+      }
+      await submitRating(lastPayload, lastPayload.rating === 5 ? positiveScreen : thanksScreen);
+    });
+  </script>
+</body>
+</html>

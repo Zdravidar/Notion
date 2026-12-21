@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {join,extname} from 'node:path'
 import {files,output} from './build.mjs'
-const types={'.html':'text/html; charset=utf-8','.txt':'text/plain; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.ico':'image/x-icon','.svg':'image/svg+xml'}
+const types={'.html':'text/html; charset=utf-8','.txt':'text/plain; charset=utf-8','.json':'application/json; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.ico':'image/x-icon','.svg':'image/svg+xml'}
 export const server=createServer((req,res)=>{
   const url = new URL(req.url,'http://127.0.0.1')
   let name=url.pathname.slice(1)
