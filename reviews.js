@@ -412,6 +412,7 @@
         launchBtn.setAttribute('aria-expanded', String(isOpen))
         launchLabel.textContent = isOpen ? 'Скрыть отзывы' : 'Посмотреть отзывы'
         if (isOpen) {
+          if (typeof renderCardsArea === 'function' && !bodyArea.children.length) renderCardsArea()
           trackReviewInteraction('open_widget', { total: items.length, duplicatesRemoved: stats.duplicatesRemoved })
         }
       }
@@ -527,8 +528,11 @@
         return card
       }
 
+      const PAGE_SIZE = 6
+      let visibleLimit = PAGE_SIZE
       const renderCardsArea = () => {
         bodyArea.textContent = ''
+        if (!isOpen) return
         const visible = itemsWithGroups.filter(r => {
           const okPlatform = activePlatform === 'all' || r.sources.some(s => s.platform === activePlatform)
           const okService = activeService === 'all' || r._groups.includes(activeService)
@@ -542,8 +546,22 @@
 
         if (!groupByService) {
           const grid = el('div', 'rev-grid')
-          for (const rev of visible) grid.append(buildCard(rev))
+          const shown = visible.slice(0, visibleLimit)
+          for (const rev of shown) grid.append(buildCard(rev))
           bodyArea.append(grid)
+          const remaining = visible.length - shown.length
+          if (remaining > 0) {
+            const moreWrap = el('div', 'rev-more-wrap')
+            const moreBtn = el('button', 'rev-show-more', 'Показать ещё (' + remaining + ')')
+            moreBtn.type = 'button'
+            moreBtn.addEventListener('click', () => {
+              visibleLimit = visible.length
+              renderCardsArea()
+              trackReviewInteraction('show_more', { shown: visible.length })
+            })
+            moreWrap.append(moreBtn)
+            bodyArea.append(moreWrap)
+          }
           return
         }
 
@@ -578,6 +596,7 @@
         btn.setAttribute('aria-pressed', String(id === 'all'))
         btn.addEventListener('click', () => {
           activePlatform = id
+          visibleLimit = PAGE_SIZE
           for (const b of platformBtns) {
             const on = b === btn
             b.classList.toggle('is-active', on)
@@ -613,6 +632,7 @@
         btn.setAttribute('aria-pressed', String(isCurrent))
         btn.addEventListener('click', () => {
           activeService = id
+          visibleLimit = PAGE_SIZE
           for (const b of serviceBtns) {
             const on = b === btn
             b.classList.toggle('is-active', on)

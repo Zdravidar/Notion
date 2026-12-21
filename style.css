@@ -266,6 +266,11 @@ dialog .close{position:absolute;top:.7rem;right:.7rem;display:grid;place-items:c
 .article-card{display:flex;flex-direction:column;align-items:flex-start;gap:.7rem;padding:1.35rem;border-radius:1.15rem}
 .article-card.online{background:#e8f0f3}
 .article-card.ladanie{background:#f3ebef}
+.article-card.back{background:#eef1e6}
+.article-card.pdtr{background:#f7ece3}
+.rev-more-wrap{margin-top:1rem;display:flex;justify-content:center}
+.rev-show-more{padding:.68rem 1.4rem;border-radius:99px;border:1px solid #56766d;background:white;color:var(--pine);font:700 .92rem/1.2 Manrope,Arial,sans-serif;transition:background-color .2s,color .2s,border-color .2s}
+.rev-show-more:hover{background:var(--pine);color:white;border-color:var(--pine)}
 .article-card h3{font-size:1.25rem;margin:0}
 .article-card p{font-size:.95rem;margin:0}
 .article-card strong{margin-top:auto;color:var(--pine)}
