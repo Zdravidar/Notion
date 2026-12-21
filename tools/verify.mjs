@@ -7,10 +7,11 @@ import {server} from './preview.mjs'
 import {root,output,files} from './build.mjs'
 const read=name=>readFileSync(join(output,name),'utf8')
 const urls=['/','/uslugi/online/','/uslugi/p-dtr/','/uslugi/ladanie/','/uslugi/spina-sheya/']
+const articleUrls=['/problemy/ne-mogu-rasslabitsya/','/problemy/napryazhenie-v-plechah/']
 const ids=['22038680','22993765','22038680','22038978','22038680']
 const expected=['booking_click','contact_click','format_open','formats_click','profile_click','reviews_click','certificates_click','certificate_open','certificate_contact']
 const sitemap=Array.from(read('sitemap.xml').matchAll(/<loc>https:\/\/zdravidar.ru([^<]+)<\/loc>/g),m=>m[1])
-assert.deepEqual([...urls].sort(),sitemap.sort())
+assert.deepEqual([...urls,...articleUrls].sort(),sitemap.sort())
 assert.match(read('robots.txt'),/^User-agent: \*\s+Allow: \/\s+Sitemap: https:\/\/zdravidar\.ru\/sitemap\.xml\s*$/)
 const allEvents=new Set(),titles=new Set(),descs=new Set()
 let internal=0,book=0,gifts=0,clicks=0
@@ -127,6 +128,16 @@ for(const [i,path] of urls.entries()){
 }
 assert.deepEqual([...allEvents].sort(),expected.sort())
 assert.equal(titles.size,5);assert.equal(descs.size,5)
+for(const path of articleUrls){
+ const s=read(path.slice(1)+'index.html')
+ assert.equal(s.match(/<h1\b/g)?.length,1)
+ assert.ok(s.includes('rel="canonical" href="https://zdravidar.ru'+path+'"'))
+ assert.doesNotMatch(s,/noindex|nofollow|—|DIKIDI/)
+ assert.equal(s.split('src="/metrics.js"').length,2)
+ JSON.parse(s.match(/application\/ld\+json">(.+?)<\/script>/)[1])
+ assert.ok(!titles.has(s.match(/<title>(.+?)<\/title>/)[1]))
+ assert.ok(!descs.has(s.match(/name="description" content="(.+?)"/)[1]))
+}
 console.log(counts)
 assert.equal(book,17);assert.equal(gifts,3)
 for(const file of files.filter(n=>n.endsWith('.html'))){

@@ -3,7 +3,8 @@
   if (!Number.isSafeInteger(counter) || counter <= 0 ||
       location.origin !== 'https://zdravidar.ru') return
 
-  const pages = ['/', '/uslugi/online/', '/uslugi/p-dtr/', '/uslugi/ladanie/', '/uslugi/spina-sheya/']
+  const pages = ['/', '/uslugi/online/', '/uslugi/p-dtr/', '/uslugi/ladanie/', '/uslugi/spina-sheya/',
+                 '/problemy/ne-mogu-rasslabitsya/', '/problemy/napryazhenie-v-plechah/']
   const goals = ['booking_click','contact_click','format_open','formats_click','profile_click',
                  'reviews_click','certificates_click','certificate_open','certificate_contact']
   const allowed = {
