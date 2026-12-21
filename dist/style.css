@@ -249,3 +249,15 @@ dialog .close{position:absolute;top:.7rem;right:.7rem;display:grid;place-items:c
 .addresses{margin:.9rem 0 1rem;padding:0;list-style:none;display:grid;gap:.8rem;color:#e2eee8;font-size:.96rem;line-height:1.48}
 .addresses li strong{display:block;color:#fff;font-weight:700}
 .bring-note{margin:.6rem 0 1rem;font-size:.95rem;color:#ffdfc9;font-weight:600}
+.plain-list,.steps-list{margin:.9rem 0 0;padding-left:1.25rem;display:grid;gap:.55rem;color:var(--muted);font-size:1.05rem;line-height:1.55;max-width:62ch}
+.steps-list li strong{color:var(--pine)}
+.compare-wrap{margin-top:1.1rem;overflow-x:auto;border:1px solid var(--line);border-radius:1rem;background:white}
+.compare-table{width:100%;border-collapse:collapse;font-size:.95rem;line-height:1.45;min-width:460px}
+.compare-table th,.compare-table td{padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.compare-table thead th{background:var(--sage);color:var(--pine);font-weight:700}
+.compare-table tbody tr:last-child th,.compare-table tbody tr:last-child td{border-bottom:0}
+.compare-table tbody th{color:var(--pine);font-weight:600;width:26%}
+.compare-table tbody td{color:var(--ink)}
+.compare-table tbody td:last-child{background:#f7fbf8}
+.compare-note{margin-top:1rem;font-size:.96rem;color:var(--muted)}
+.reading aside .edu-list{font-size:.9rem;margin:.7rem 0 1rem;gap:.55rem}
