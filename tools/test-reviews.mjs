@@ -9,10 +9,13 @@ const code = readFileSync(join(root, 'reviews.js'), 'utf8')
 
 const sandbox = { URL, Intl, globalThis: {} }
 runInNewContext(code, sandbox)
-const { dedupeReviews, safeUrl, authorsMatch, renderWidget } = sandbox.globalThis.ZdravidarReviews
+const { dedupeReviews, safeUrl, authorsMatch, getServiceGroups } = sandbox.globalThis.ZdravidarReviews
 
 assert.equal(authorsMatch('сергей ватутин', 'Сергей Плюснин'), false)
 assert.equal(authorsMatch('Ирина', 'Ирина Золотых'), true)
+assert.deepEqual([...getServiceGroups({ text: 'Была на ладании у Владимира', service: '' })], ['ladanie'])
+assert.deepEqual([...getServiceGroups({ text: 'Сильно болела шея и позвоночник', service: '' })], ['kineziologiya'])
+assert.deepEqual([...getServiceGroups({ text: 'Всё прошло отлично', service: '' })], ['other'])
 
 // 1. Точный дубль на 3 площадках склеивается в 1 карточку и сохраняет все 3 ссылки
 const exact = dedupeReviews([

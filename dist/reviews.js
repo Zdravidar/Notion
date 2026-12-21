@@ -28,6 +28,44 @@
 
   const ORDER = ['yandex', '2gis', 'avito', 'dikidi']
 
+  const SERVICE_GROUPS = [
+    {
+      id: 'kineziologiya',
+      label: 'Кинезиология · Спина и шея',
+      url: '/uslugi/spina-sheya/',
+      test: txt => /кинезиолог|тестировани|позвоночник|ше[яиею]|спин|поясниц|плеч|лопатк|p-dtr|пдтр|pdtr/i.test(txt)
+    },
+    {
+      id: 'ladanie',
+      label: 'Ладание',
+      url: '/uslugi/ladanie/',
+      test: txt => /ладани/i.test(txt)
+    },
+    {
+      id: 'stress',
+      label: 'Напряжение и психосоматика',
+      url: '/uslugi/online/',
+      test: txt => /напряжен|психосомат|психопатич|стресс|расслаб|бессонниц|сенсорн/i.test(txt)
+    },
+    {
+      id: 'other',
+      label: 'Общие отзывы',
+      url: '',
+      test: () => false
+    }
+  ]
+
+  function getServiceGroups(rev) {
+    if (Array.isArray(rev.groups) && rev.groups.length) return rev.groups
+    const text = String(rev.text || '')
+    const service = String(rev.service || '')
+    const fromText = SERVICE_GROUPS.filter(g => g.id !== 'other' && g.test(text)).map(g => g.id)
+    if (fromText.length) return fromText
+    const fromService = SERVICE_GROUPS.filter(g => g.id !== 'other' && g.test(service)).map(g => g.id)
+    if (fromService.length) return fromService
+    return ['other']
+  }
+
   function safeUrl(raw, fallback = '') {
     if (!raw || typeof raw !== 'string') return fallback
     try {
@@ -324,8 +362,15 @@
   function renderWidget(container, items, stats) {
     container.textContent = ''
     const allPlatforms = ['yandex', '2gis', 'avito']
-    let activeFilter = 'all'
+    let activePlatform = 'all'
+    let activeService = 'all'
+    let groupByService = false
     let isOpen = container.dataset.open === 'true'
+
+    const itemsWithGroups = items.map(r => ({
+      ...r,
+      _groups: getServiceGroups(r)
+    }))
 
     const rated = items.filter(x => Number.isFinite(x.rating))
     const avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1).replace('.', ',') : ''
@@ -380,127 +425,211 @@
         }
       }
 
-      const filters = el('div', 'rev-filters')
-      filters.setAttribute('role', 'group')
-      filters.setAttribute('aria-label', 'Фильтр отзывов по площадкам')
+      const controls = el('div', 'rev-controls')
+      const toolbar = el('div', 'rev-toolbar')
 
-      const grid = el('div', 'rev-grid')
-      const buttons = []
+      const platformFilters = el('div', 'rev-filters')
+      platformFilters.setAttribute('role', 'group')
+      platformFilters.setAttribute('aria-label', 'Фильтр отзывов по площадкам')
 
-      const renderCardsArea = listNode => {
-        listNode.textContent = ''
-        const visible = activeFilter === 'all'
-          ? items
-          : items.filter(r => r.sources.some(s => s.platform === activeFilter))
+      const groupBtn = el('button', 'rev-group-btn', 'Группировать по услугам')
+      groupBtn.type = 'button'
+      groupBtn.setAttribute('aria-pressed', 'false')
+
+      const serviceFilters = el('div', 'rev-filters')
+      serviceFilters.setAttribute('role', 'group')
+      serviceFilters.setAttribute('aria-label', 'Фильтр отзывов по услугам')
+
+      const bodyArea = el('div', 'rev-body')
+
+      const buildCard = rev => {
+        const reviewId = makeReviewId(rev.author, rev.date, rev.text)
+        const needsExpand = rev.text.length > 135 || rev.text.includes('\n')
+        const card = el('article', 'rev-card' + (needsExpand ? ' is-collapsible' : ''))
+        card.dataset.reviewId = reviewId
+        card.dataset.author = rev.author
+        card.dataset.platforms = rev.sources.map(s => s.platform).join(',')
+        card.dataset.groups = rev._groups.join(',')
+
+        const top = el('div', 'rev-top')
+        top.append(el('strong', 'rev-author', rev.author))
+        if (rev.rating) {
+          const stars = el('span', 'rev-stars', '★'.repeat(rev.rating))
+          stars.setAttribute('aria-label', 'Оценка ' + rev.rating + ' из 5')
+          top.append(stars)
+        }
+        card.append(top)
+
+        const dateLabel = formatDate(rev.date)
+        const sub = el('div', 'rev-sub', dateLabel || 'Отзыв подтверждён')
+        card.append(sub)
+
+        const textEl = el('p', 'rev-text', rev.text)
+        textEl.id = reviewId + '-text'
+        card.append(textEl)
+
+        const groupLabels = rev._groups
+          .map(gid => SERVICE_GROUPS.find(g => g.id === gid)?.label)
+          .filter(Boolean)
+        const serviceNote = rev.service || (groupLabels.length && rev._groups[0] !== 'other' ? groupLabels.join(' · ') : '')
+        if (serviceNote) {
+          card.append(el('div', 'rev-service', serviceNote))
+        }
+
+        if (needsExpand) {
+          const toggleBtn = el('button', 'rev-more', 'Читать полностью')
+          toggleBtn.type = 'button'
+          toggleBtn.setAttribute('aria-expanded', 'false')
+          toggleBtn.setAttribute('aria-controls', textEl.id)
+          toggleBtn.dataset.reviewId = reviewId
+
+          const toggleExpand = () => {
+            const expanded = !card.classList.contains('is-expanded')
+            card.classList.toggle('is-expanded', expanded)
+            toggleBtn.setAttribute('aria-expanded', String(expanded))
+            toggleBtn.textContent = expanded ? 'Свернуть' : 'Читать полностью'
+            if (expanded) card.dataset.opened = 'true'
+            trackReviewInteraction(expanded ? 'expand_card' : 'collapse_card', {
+              reviewId,
+              author: rev.author,
+              date: rev.date,
+              platforms: rev.sources.map(s => s.platform),
+              groups: rev._groups
+            })
+          }
+
+          toggleBtn.addEventListener('click', e => {
+            e.stopPropagation()
+            toggleExpand()
+          })
+          card.addEventListener('click', e => {
+            if (e.target.closest('a, button')) return
+            toggleExpand()
+          })
+          card.append(toggleBtn)
+        }
+
+        const srcs = el('div', 'rev-sources')
+        for (const src of rev.sources) {
+          const a = el('a', 'rev-badge', src.label + ' ↗')
+          a.href = src.url
+          a.target = '_blank'
+          a.rel = 'noopener noreferrer'
+          a.dataset.channel = 'reviews'
+          a.dataset.reviewId = reviewId
+          srcs.append(a)
+        }
+        card.append(srcs)
+        return card
+      }
+
+      const renderCardsArea = () => {
+        bodyArea.textContent = ''
+        const visible = itemsWithGroups.filter(r => {
+          const okPlatform = activePlatform === 'all' || r.sources.some(s => s.platform === activePlatform)
+          const okService = activeService === 'all' || r._groups.includes(activeService)
+          return okPlatform && okService
+        })
 
         if (!visible.length) {
-          listNode.append(el('p', 'rev-empty', 'На выбранной площадке пока нет опубликованных отзывов.'))
+          bodyArea.append(el('p', 'rev-empty', 'По выбранным фильтрам пока нет отзывов.'))
           return
         }
 
-        for (const rev of visible) {
-          const reviewId = makeReviewId(rev.author, rev.date, rev.text)
-          const needsExpand = rev.text.length > 135 || rev.text.includes('\n')
-          const card = el('article', 'rev-card' + (needsExpand ? ' is-collapsible' : ''))
-          card.dataset.reviewId = reviewId
-          card.dataset.author = rev.author
-          card.dataset.platforms = rev.sources.map(s => s.platform).join(',')
-
-          const top = el('div', 'rev-top')
-          top.append(el('strong', 'rev-author', rev.author))
-          if (rev.rating) {
-            const stars = el('span', 'rev-stars', '★'.repeat(rev.rating))
-            stars.setAttribute('aria-label', 'Оценка ' + rev.rating + ' из 5')
-            top.append(stars)
-          }
-          card.append(top)
-
-          const dateLabel = formatDate(rev.date)
-          const sub = el('div', 'rev-sub', dateLabel || 'Отзыв подтверждён')
-          card.append(sub)
-
-          const textEl = el('p', 'rev-text', rev.text)
-          textEl.id = reviewId + '-text'
-          card.append(textEl)
-
-          if (rev.service) {
-            const srv = el('div', 'rev-service', rev.service)
-            card.append(srv)
-          }
-
-          if (needsExpand) {
-            const toggleBtn = el('button', 'rev-more', 'Читать полностью')
-            toggleBtn.type = 'button'
-            toggleBtn.setAttribute('aria-expanded', 'false')
-            toggleBtn.setAttribute('aria-controls', textEl.id)
-            toggleBtn.dataset.reviewId = reviewId
-
-            const toggleExpand = () => {
-              const expanded = !card.classList.contains('is-expanded')
-              card.classList.toggle('is-expanded', expanded)
-              toggleBtn.setAttribute('aria-expanded', String(expanded))
-              toggleBtn.textContent = expanded ? 'Свернуть' : 'Читать полностью'
-              if (expanded) card.dataset.opened = 'true'
-              trackReviewInteraction(expanded ? 'expand_card' : 'collapse_card', {
-                reviewId,
-                author: rev.author,
-                date: rev.date,
-                platforms: rev.sources.map(s => s.platform)
-              })
-            }
-
-            toggleBtn.addEventListener('click', e => {
-              e.stopPropagation()
-              toggleExpand()
-            })
-            card.addEventListener('click', e => {
-              if (e.target.closest('a, button')) return
-              toggleExpand()
-            })
-            card.append(toggleBtn)
-          }
-
-          const srcs = el('div', 'rev-sources')
-          for (const src of rev.sources) {
-            const a = el('a', 'rev-badge', src.label + ' ↗')
-            a.href = src.url
-            a.target = '_blank'
-            a.rel = 'noopener noreferrer'
-            a.dataset.channel = 'reviews'
-            a.dataset.reviewId = reviewId
-            srcs.append(a)
-          }
-          card.append(srcs)
-          listNode.append(card)
+        if (!groupByService) {
+          const grid = el('div', 'rev-grid')
+          for (const rev of visible) grid.append(buildCard(rev))
+          bodyArea.append(grid)
+          return
         }
+
+        const sections = el('div', 'rev-sections')
+        const targetGroups = activeService === 'all'
+          ? SERVICE_GROUPS
+          : SERVICE_GROUPS.filter(g => g.id === activeService)
+
+        for (const grp of targetGroups) {
+          const list = visible.filter(r => r._groups.includes(grp.id))
+          if (!list.length) continue
+          const sec = el('section', 'rev-section')
+          const sHead = el('div', 'rev-section-head')
+          sHead.append(el('h3', '', grp.label + ' (' + list.length + ')'))
+          if (grp.url) {
+            const link = el('a', '', 'Об услуге →')
+            link.href = grp.url
+            sHead.append(link)
+          }
+          const grid = el('div', 'rev-grid')
+          for (const rev of list) grid.append(buildCard(rev))
+          sec.append(sHead, grid)
+          sections.append(sec)
+        }
+        bodyArea.append(sections)
       }
 
-      const makeFilterBtn = (id, label, count) => {
+      const platformBtns = []
+      const makePlatformBtn = (id, label, count) => {
         const btn = el('button', 'rev-tab' + (id === 'all' ? ' is-active' : ''), label + ' (' + count + ')')
         btn.type = 'button'
         btn.setAttribute('aria-pressed', String(id === 'all'))
         btn.addEventListener('click', () => {
-          activeFilter = id
-          for (const b of buttons) {
+          activePlatform = id
+          for (const b of platformBtns) {
             const on = b === btn
             b.classList.toggle('is-active', on)
             b.setAttribute('aria-pressed', String(on))
           }
-          renderCardsArea(grid)
+          renderCardsArea()
           trackReviewInteraction('filter', { platform: id })
         })
-        buttons.push(btn)
+        platformBtns.push(btn)
         return btn
       }
 
-      filters.append(makeFilterBtn('all', 'Все', items.length))
+      platformFilters.append(makePlatformBtn('all', 'Все', items.length))
       for (const pid of allPlatforms) {
         const count = items.filter(r => r.sources.some(s => s.platform === pid)).length
-        filters.append(makeFilterBtn(pid, PLATFORMS[pid].label, count))
+        platformFilters.append(makePlatformBtn(pid, PLATFORMS[pid].label, count))
       }
 
-      panel.append(filters, grid)
-      renderCardsArea(grid)
+      groupBtn.addEventListener('click', () => {
+        groupByService = !groupByService
+        groupBtn.classList.toggle('is-active', groupByService)
+        groupBtn.setAttribute('aria-pressed', String(groupByService))
+        groupBtn.textContent = groupByService ? 'Сгруппировано по услугам ✓' : 'Группировать по услугам'
+        renderCardsArea()
+        trackReviewInteraction('group_by_service', { grouped: groupByService })
+      })
+
+      const serviceBtns = []
+      const makeServiceBtn = (id, label, count) => {
+        const btn = el('button', 'rev-tab' + (id === 'all' ? ' is-active' : ''), label + ' (' + count + ')')
+        btn.type = 'button'
+        btn.setAttribute('aria-pressed', String(id === 'all'))
+        btn.addEventListener('click', () => {
+          activeService = id
+          for (const b of serviceBtns) {
+            const on = b === btn
+            b.classList.toggle('is-active', on)
+            b.setAttribute('aria-pressed', String(on))
+          }
+          renderCardsArea()
+          trackReviewInteraction('filter_service', { service: id })
+        })
+        serviceBtns.push(btn)
+        return btn
+      }
+
+      serviceFilters.append(makeServiceBtn('all', 'Все услуги', items.length))
+      for (const grp of SERVICE_GROUPS) {
+        const count = itemsWithGroups.filter(r => r._groups.includes(grp.id)).length
+        if (count > 0) serviceFilters.append(makeServiceBtn(grp.id, grp.label, count))
+      }
+
+      toolbar.append(platformFilters, groupBtn)
+      controls.append(toolbar, serviceFilters)
+      panel.append(controls, bodyArea)
+      renderCardsArea()
       container.append(head, panel)
     } else {
       head.append(info)
@@ -566,10 +695,12 @@
 
   const api = {
     PLATFORMS,
+    SERVICE_GROUPS,
     safeUrl,
     normalizeText,
     authorsMatch,
     areDuplicates,
+    getServiceGroups,
     dedupeReviews,
     renderWidget,
     collectAndRender

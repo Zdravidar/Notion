@@ -197,10 +197,19 @@ dialog .close{position:absolute;top:.7rem;right:.7rem;display:grid;place-items:c
 .rev-launch.is-open{background:var(--pine)}
 .rev-launch-count{padding:.22rem .62rem;border-radius:99px;background:#ffffff24;font-size:.84rem;font-weight:600;white-space:nowrap}
 .rev-panel{margin-top:1.25rem}
-.rev-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
-.rev-tab{padding:.48rem .95rem;border-radius:99px;border:1px solid var(--line);background:white;color:var(--ink);font:600 .86rem/1.2 Manrope,Arial,sans-serif;transition:background-color .2s,border-color .2s,color .2s}
-.rev-tab:hover{border-color:var(--pine)}
+.rev-controls{display:grid;gap:.65rem;margin-bottom:1.1rem}
+.rev-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem 1rem}
+.rev-filters{display:flex;flex-wrap:wrap;gap:.45rem}
+.rev-tab,.rev-group-btn{padding:.46rem .92rem;border-radius:99px;border:1px solid var(--line);background:white;color:var(--ink);font:600 .85rem/1.2 Manrope,Arial,sans-serif;transition:background-color .2s,border-color .2s,color .2s}
+.rev-tab:hover,.rev-group-btn:hover{border-color:var(--pine)}
 .rev-tab.is-active{background:var(--pine);border-color:var(--pine);color:white}
+.rev-group-btn{display:inline-flex;align-items:center;gap:.45rem;border-color:#9db4ab;background:var(--sage);color:var(--pine);font-weight:700}
+.rev-group-btn.is-active{background:var(--accent);border-color:var(--accent);color:white}
+.rev-sections{display:grid;gap:1.5rem}
+.rev-section{display:grid;gap:.75rem}
+.rev-section-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem 1rem;padding-bottom:.45rem;border-bottom:1px solid var(--line)}
+.rev-section-head h3{margin:0;font-size:1.15rem;color:var(--pine);letter-spacing:-.02em}
+.rev-section-head a{font-size:.86rem;margin:0}
 .rev-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;align-items:stretch}
 .rev-card{display:flex;flex-direction:column;gap:.42rem;padding:1rem 1.1rem;min-height:11.8rem;background:white;border:1px solid var(--line);border-radius:1rem;transition:border-color .2s,box-shadow .25s var(--ease),transform .25s var(--ease)}
 .rev-card.is-collapsible{cursor:pointer}
