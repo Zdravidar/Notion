@@ -7,7 +7,7 @@ import {server} from './preview.mjs'
 import {root,output,files} from './build.mjs'
 const read=name=>readFileSync(join(output,name),'utf8')
 const urls=['/','/uslugi/online/','/uslugi/p-dtr/','/uslugi/ladanie/','/uslugi/spina-sheya/']
-const ids=['kine_osteo','22993765','22038680','22038978','kine_osteo']
+const ids=['22038680','22993765','22038680','22038978','22038680']
 const expected=['booking_click','contact_click','format_open','formats_click','profile_click','reviews_click','certificates_click','certificate_open','certificate_contact']
 const sitemap=Array.from(read('sitemap.xml').matchAll(/<loc>https:\/\/zdravidar.ru([^<]+)<\/loc>/g),m=>m[1])
 assert.deepEqual([...urls].sort(),sitemap.sort())
@@ -64,14 +64,17 @@ for(const [i,path] of urls.entries()){
  JSON.parse(s.match(/application\/ld\+json">(.+?)<\/script>/)[1])
  const anchorTags=Array.from(s.matchAll(/<a\s+([^>]+)>/g),m=>m[1])
  assert.doesNotMatch(s,/22173191|коротк(?:ий|ого|ому|ую) (?:при[её]м|встреч)|пробный при[её]м/i)
- const combined=anchorTags.filter(t=>t.includes('data-id="kine_osteo"')&&t.includes('data-channel="telegram"'))
- assert.equal(combined.length, i===0 ? 2 : i===4 ? 3 : 0)
- for(const t of combined)assert.ok(t.includes('href="https://t.me/pycoyk"')&&t.includes('90 минут · 3 000 ₽'))
+ const bookings=anchorTags.filter(t=>t.includes('data-event="booking_click"'))
+ const bookingIds=bookings.map(t=>t.match(/data-id="(\d+)"/)[1])
+ assert.deepEqual(bookingIds.sort(),i ? [ids[i],ids[i],ids[i]] : [ids[0],...ids.slice(1)].sort())
+ if(i)assert.deepEqual(bookings.map(t=>t.match(/data-place="(\w+)"/)[1]).sort(),['footer','hero','sticky'])
+ assert.ok(!anchorTags.some(t=>t.includes('data-id="kine_osteo"')&&t.includes('data-channel="telegram"')))
+ if(i===2||i===4)assert.ok(s.includes('Кинезиология, остеопатия, P-DTR (1ч30мин)'))
  if(i===4){
   const graph=JSON.parse(s.match(/application\/ld\+json">(.+?)<\/script>/)[1])
   const offer=graph['@graph'].find(x=>x['@type']==='Service').offers
   assert.equal(Number(offer.price),3000)
-  assert.equal(offer.url,'https://zdravidar.ru/uslugi/spina-sheya/')
+  assert.equal(offer.url,'https://dikidi.net/ru/profile/vladimir_mixajlovich_2038980/service/22038680')
   assert.doesNotMatch(s,/45 минут|1 500 ₽/)
  }
  const instrumented=stub(true,undefined,path)
@@ -84,7 +87,7 @@ for(const [i,path] of urls.entries()){
  context.CustomEvent=class {constructor(type,fields){this.type=type;Object.assign(this,fields)}}
  context.window=Object.assign(context.window,{innerHeight:800})
  runInNewContext(read('site.js'),context)
- const hero=anchorTags.find(t=>(t.includes('data-event="booking_click"')||t.includes('data-id="kine_osteo"'))&&t.includes('data-place="hero"'))
+ const hero=anchorTags.find(t=>(t.includes('data-event="booking_click"'))&&t.includes('data-place="hero"'))
  assert.ok(hero.includes('data-id="'+ids[i]+'"'))
  for(const t of anchorTags){
   const ds=Object.fromEntries(Array.from(t.matchAll(/data-([\w-]+)="([^"]*)"/g),m=>[m[1],m[2]]))
@@ -122,7 +125,7 @@ for(const [i,path] of urls.entries()){
 assert.deepEqual([...allEvents].sort(),expected.sort())
 assert.equal(titles.size,5);assert.equal(descs.size,5)
 console.log(counts)
-assert.equal(book,12);assert.equal(gifts,3)
+assert.equal(book,17);assert.equal(gifts,3)
 for(const file of files.filter(n=>n.endsWith('.html'))){
  const html=read(file)
  for(const m of html.matchAll(/(?:src|href)="([/#][^"]*)"/g)){

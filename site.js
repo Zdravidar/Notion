@@ -42,7 +42,7 @@ if(copy)copy.addEventListener('click',async()=>{
  const state=document.getElementById('copied')
  try{
   await navigator.clipboard.writeText(draft.textContent)
-  state.textContent='Текст скопирован. Перед отправкой добавьте свой город и удобное время.'
+  state.textContent='Текст скопирован. Перед отправкой добавьте город, дату и время записи.'
  }catch{
   const range=document.createRange()
   range.selectNodeContents(draft)
