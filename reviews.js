@@ -146,18 +146,63 @@
     return Number.isFinite(ts) ? ts : NaN
   }
 
-  function wordSimilarity(tokensA, tokensB) {
-    if (!tokensA.length || !tokensB.length) return { jaccard: 0, containment: 0 }
-    const setA = new Set(tokensA)
-    const setB = new Set(tokensB)
+  const STOP_WORDS = new Set([
+    'и', 'в', 'во', 'на', 'с', 'со', 'у', 'к', 'ко', 'о', 'об', 'по', 'из', 'за', 'от', 'до',
+    'не', 'ни', 'что', 'как', 'это', 'то', 'же', 'ли', 'бы', 'но', 'а', 'или', 'да', 'ну',
+    'очень', 'мне', 'меня', 'мой', 'моя', 'мое', 'мои', 'его', 'ее', 'их', 'вы', 'вас', 'ваш',
+    'мы', 'нас', 'он', 'она', 'они', 'уже', 'все', 'вся', 'был', 'была', 'было', 'были',
+    'для', 'так', 'там', 'тут', 'еще', 'просто', 'после', 'при', 'без', 'под', 'над', 'через',
+    'хочу', 'могу', 'стало', 'стал', 'стала', 'будет', 'этого', 'этом', 'этой', 'владимир', 'владимира', 'владимиру', 'михайлович', 'михайловича', 'михайловичу'
+  ])
+
+  function stemRu(word) {
+    let w = String(word || '').toLowerCase().replace(/ё/g, 'е')
+    if (w.length <= 4) return w
+    w = w.replace(/(ами|ями|ого|его|ому|ему|ыми|ими|ость|иями|аний|ений|ения|ания|овал|ева|ала|или|ила|ило|егося|емся|ется|ются|ать|ять|ить|еть|тись|ться|ой|ей|ый|ий|ая|яя|ое|ее|ые|ие|ом|ем|ам|ям|ах|ях|ов|ев|у|ю|а|я|о|е|и|ы)$/, '')
+    return w.length >= 3 ? w : String(word || '').toLowerCase().replace(/ё/g, 'е').slice(0, 4)
+  }
+
+  function tokenizeStems(value) {
+    return tokenize(value)
+      .filter(w => w.length >= 3 && !STOP_WORDS.has(w))
+      .map(stemRu)
+      .filter(w => w.length >= 3)
+  }
+
+  function trigrams(value) {
+    const clean = normalizeText(value).replace(/\s+/g, ' ')
+    const set = new Set()
+    if (clean.length < 3) return set
+    for (let i = 0; i <= clean.length - 3; i++) set.add(clean.slice(i, i + 3))
+    return set
+  }
+
+  function setSimilarity(setA, setB) {
+    if (!setA.size || !setB.size) return { jaccard: 0, containment: 0 }
     let inter = 0
-    for (const w of setA) if (setB.has(w)) inter++
+    for (const x of setA) if (setB.has(x)) inter++
     const union = setA.size + setB.size - inter
     const minSize = Math.min(setA.size, setB.size)
     return {
       jaccard: union ? inter / union : 0,
       containment: minSize ? inter / minSize : 0
     }
+  }
+
+  function wordSimilarity(tokensA, tokensB) {
+    return setSimilarity(new Set(tokensA), new Set(tokensB))
+  }
+
+  function authorsConflict(a, b) {
+    const na = normalizeAuthor(a)
+    const nb = normalizeAuthor(b)
+    if (!na || !nb) return false
+    const partsA = na.split(' ').filter(Boolean)
+    const partsB = nb.split(' ').filter(Boolean)
+    if (partsA.length >= 2 && partsB.length >= 2 && partsA[0] === partsB[0] && partsA[1].length >= 2 && partsB[1].length >= 2 && partsA[1] !== partsB[1]) {
+      return true
+    }
+    return false
   }
 
   function toSourceList(item) {
@@ -228,12 +273,28 @@
     const { jaccard, containment } = wordSimilarity(a._tokens, b._tokens)
     if (jaccard >= 0.72 && minTokens >= 5) return true
     if (containment >= 0.85 && (authorsMatch(a.author, b.author) || minTokens >= 6)) return true
-    if (authorsMatch(a.author, b.author) && jaccard >= 0.55) {
-      const tA = parseDateMs(a.date)
-      const tB = parseDateMs(b.date)
-      if (!Number.isFinite(tA) || !Number.isFinite(tB) || Math.abs(tA - tB) <= 14 * 86400000) {
-        return true
-      }
+
+    const tA = parseDateMs(a.date)
+    const tB = parseDateMs(b.date)
+    const hasDates = Number.isFinite(tA) && Number.isFinite(tB)
+    const daysApart = hasDates ? Math.abs(tA - tB) / 86400000 : Infinity
+    const sameAuthor = authorsMatch(a.author, b.author)
+    const conflictAuthor = authorsConflict(a.author, b.author)
+    if (conflictAuthor) return false
+
+    const stemSim = wordSimilarity(a._stems, b._stems)
+    const minStems = Math.min(a._stems.length, b._stems.length)
+    const triSim = setSimilarity(a._trigrams, b._trigrams)
+
+    if (sameAuthor && jaccard >= 0.55 && (!hasDates || daysApart <= 14)) return true
+    if (sameAuthor && minStems >= 5 && (!hasDates || daysApart <= 7)) {
+      if (stemSim.jaccard >= 0.28 || stemSim.containment >= 0.45 || triSim.jaccard >= 0.28) return true
+    }
+    if (hasDates && daysApart <= 1 && minStems >= 6) {
+      if (stemSim.jaccard >= 0.44 || stemSim.containment >= 0.6 || (triSim.jaccard >= 0.36 && stemSim.jaccard >= 0.32)) return true
+    }
+    if (minStems >= 10 && (!hasDates || daysApart <= 14)) {
+      if (stemSim.jaccard >= 0.58 || (stemSim.containment >= 0.78 && triSim.jaccard >= 0.45)) return true
     }
     return false
   }
@@ -243,7 +304,12 @@
     const nb = normalizeAuthor(b)
     if (!na && nb) return b
     if (na && !nb) return a
-    return String(b || '').trim().length > String(a || '').trim().length ? b : a
+    const sa = String(a || '').trim()
+    const sb = String(b || '').trim()
+    if (sb.length !== sa.length) return sb.length > sa.length ? b : a
+    const capA = (sa.match(/\p{Lu}/gu) || []).length
+    const capB = (sb.match(/\p{Lu}/gu) || []).length
+    return capB > capA ? b : a
   }
 
   function pickRating(a, b) {
@@ -273,6 +339,8 @@
           sources,
           _normText: normalizeText(text),
           _tokens: tokenize(text),
+          _stems: tokenizeStems(text),
+          _trigrams: trigrams(text),
           _rawCount: sources.length
         }
       })
@@ -297,10 +365,12 @@
       match.sources = mergeSources(match.sources, entry.sources)
       match._normText = normalizeText(match.text)
       match._tokens = tokenize(match.text)
+      match._stems = tokenizeStems(match.text)
+      match._trigrams = trigrams(match.text)
     }
 
     const items = merged
-      .map(({ _normText, _tokens, _rawCount, ...clean }) => clean)
+      .map(({ _normText, _tokens, _stems, _trigrams, _rawCount, ...clean }) => clean)
       .sort((a, b) => {
         const ta = parseDateMs(a.date)
         const tb = parseDateMs(b.date)
@@ -318,6 +388,15 @@
         duplicatesRemoved: Math.max(0, rawCount - items.length)
       }
     }
+  }
+
+  function pluralReviews(n) {
+    const abs = Math.abs(n) % 100
+    const mod10 = abs % 10
+    if (abs > 10 && abs < 20) return 'отзывов'
+    if (mod10 > 1 && mod10 < 5) return 'отзыва'
+    if (mod10 === 1) return 'отзыв'
+    return 'отзывов'
   }
 
   function formatDate(value) {
@@ -381,12 +460,11 @@
     const info = el('div', 'rev-summary')
     const meta = el('p', 'rev-meta')
     if (items.length) {
-      let summary = (avg ? '★ ' + avg + ' из 5 · ' : '') + 'Отзывов: ' + items.length
-      if (stats.duplicatesRemoved > 0) summary += ' (объединено дублей: ' + stats.duplicatesRemoved + ')'
-      if (activeService !== 'all' && presetGroup) summary += ' · Направление: ' + presetGroup.label + ' (' + presetCount + ')'
+      let summary = (avg ? '★ ' + avg + ' из 5 · ' : '') + items.length + ' ' + pluralReviews(items.length) + ' с Яндекс Карт, 2ГИС и Авито'
+      if (activeService !== 'all' && presetGroup) summary += ' · ' + presetGroup.label + ' (' + presetCount + ')'
       meta.textContent = summary
     } else {
-      meta.textContent = 'Отзывы собираются с Яндекс Карт, 2ГИС и Авито. Дубли объединяются с сохранением ссылок на источники.'
+      meta.textContent = 'Отзывы собираются с Яндекс Карт, 2ГИС и Авито со ссылками на каждый источник.'
     }
     info.append(meta)
 
@@ -402,7 +480,7 @@
 
       const launchLabel = el('span', 'rev-launch-text', isOpen ? 'Скрыть отзывы' : 'Посмотреть отзывы')
       const launchNum = activeService !== 'all' ? presetCount : items.length
-      const launchCount = el('span', 'rev-launch-count', launchNum + (avg ? ' · ★ ' + avg : ''))
+      const launchCount = el('span', 'rev-launch-count', String(launchNum))
       launchBtn.append(launchLabel, launchCount)
 
       const setWidgetOpen = nextOpen => {
